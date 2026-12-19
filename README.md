@@ -85,7 +85,7 @@ The original `BATCH_001`–`BATCH_010` feed retains normal updates, duplicate de
 | High-confidence link rate | Gold rows in `AUTO_MATCHED_HIGH_CONFIDENCE` ÷ utility accounts |
 | Accounts pending review | Gold rows in `PENDING_STEWARD_REVIEW` |
 | Trusted customer profiles | Verified or steward-approved Gold rows with all five required profile attributes present |
-| Customers needing attention | Unique Gold profiles with pending/unverified identity, protected update, or missing required profile attributes |
+| Customers needing attention | Unique Gold profiles linked to risk exceptions, pending/unverified identity, protected update, or missing required profile attributes |
 | Exception exposure | Source records and account IDs linked by source key; accounts can have multiple issue records |
 
 Counts are snapshot values. The app and dashboard show source and publication freshness when available. No unsupported commercial KPI is inferred from this sample.

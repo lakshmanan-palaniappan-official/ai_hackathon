@@ -100,7 +100,7 @@ flowchart LR
 
 ### Customer intelligence dashboard
 
-The first page is a stratified customer snapshot: total and active customers, customers needing attention, trusted profiles, multi-source identities, and recent source updates. Customer identity state (verified/under-review/unverified) is separate from active/inactive service status. Attribute completeness charts expose their component fields. A compact customer-issue table distinguishes affected source-record count from linked Gold account count. The remaining dashboard pages expose pipeline quality/reconciliation, anomaly batches, incident queue, AI briefs, and lineage.
+The first page is a stratified customer snapshot: total and active customers, customers needing attention, trusted profiles, multi-source identities, and recent source updates. The attention KPI counts each customer once when a linked risk exception or profile/identity issue exists. Customer identity state (verified/under-review/unverified) is separate from active/inactive service status. Attribute completeness charts expose their component fields. A compact customer-issue table distinguishes affected source-record count from linked Gold account count. The remaining dashboard pages expose pipeline quality/reconciliation, anomaly batches, incident queue, AI briefs, and lineage.
 
 Measures have a defined grain and source. The model has no billing amounts, revenue, outages, or contracted response targets, so the dashboard deliberately does not invent financial impact, customer harm, or SLA attainment.
 

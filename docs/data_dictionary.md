@@ -45,7 +45,7 @@ All objects are in Unity Catalog `lakshmanan_palaniappan.mdm`. Grains describe t
 | High-confidence link rate | Gold rows with `AUTO_MATCHED_HIGH_CONFIDENCE` ÷ utility-account count | A matching outcome, not proof that all source attributes are accurate |
 | Pending account reviews | Gold rows with `PENDING_STEWARD_REVIEW` | Ambiguous candidate needing steward review |
 | Trusted profiles | Verified or steward-approved identity with all five required profile attributes present | Presence is not proof that an attribute is correct |
-| Customers needing attention | Unique Gold rows with pending/unverified identity, a protected update, or a missing required attribute | Does not imply actual service disruption or customer harm |
+| Customers needing attention | Unique Gold rows linked to a risk exception, with pending/unverified identity, a protected update, or a missing required attribute | Does not imply actual service disruption or customer harm |
 | Protected accounts | Gold rows where `latest_source_version_rejected` is true | A newer bad version was guarded; authoritative previous version remains available |
 | Linked exception exposure | Distinct Gold accounts whose ERP ID occurs in exception entity key | Matching by key string; unlinked Ops issues remain visible as source records with zero linked accounts |
 | Total source rows | ERP Bronze row count + Operations Bronze row count | Includes retained duplicates and invalid rows; not unique customers |

@@ -177,6 +177,16 @@ display(log_df)
 # MAGIC GROUP BY batch_id;
 # MAGIC
 # MAGIC CREATE OR REPLACE VIEW mdm.vw_utility_business_kpis AS
+# MAGIC WITH exception_accounts AS (
+# MAGIC   SELECT DISTINCT regexp_extract(entity_key, '(ERP[0-9]+)', 1) AS erp_customer_id
+# MAGIC   FROM mdm.gold_exception_risk_scores
+# MAGIC   WHERE regexp_extract(entity_key, '(ERP[0-9]+)', 1) <> ''
+# MAGIC ),
+# MAGIC customer_profiles AS (
+# MAGIC   SELECT g.*, e.erp_customer_id IS NOT NULL AS has_linked_exception
+# MAGIC   FROM mdm.gold_customer_master g
+# MAGIC   LEFT JOIN exception_accounts e ON e.erp_customer_id = g.erp_customer_id
+# MAGIC )
 # MAGIC SELECT COUNT(*) AS utility_accounts,
 # MAGIC        SUM(CASE WHEN upper(golden_status) = 'ACTIVE' THEN 1 ELSE 0 END) AS active_accounts,
 # MAGIC        SUM(CASE WHEN NULLIF(TRIM(golden_meter_id_norm), '') IS NOT NULL THEN 1 ELSE 0 END) AS accounts_with_meter,
@@ -185,12 +195,12 @@ display(log_df)
 # MAGIC        SUM(CASE WHEN latest_source_version_rejected THEN 1 ELSE 0 END) AS protected_accounts,
 # MAGIC        SUM(CASE WHEN ops_event_id IS NOT NULL THEN 1 ELSE 0 END) AS multi_source_accounts,
 # MAGIC        SUM(CASE WHEN erp_updated_at >= current_timestamp() - INTERVAL 30 DAYS THEN 1 ELSE 0 END) AS recently_updated_accounts,
-# MAGIC        SUM(CASE WHEN resolution_status IN ('PENDING_STEWARD_REVIEW', 'ERP_ONLY_UNMATCHED') OR latest_source_version_rejected OR NULLIF(TRIM(golden_customer_name), '') IS NULL OR NULLIF(TRIM(golden_meter_id_norm), '') IS NULL OR NULLIF(TRIM(golden_address), '') IS NULL OR NULLIF(TRIM(golden_service_type), '') IS NULL OR NULLIF(TRIM(golden_status), '') IS NULL THEN 1 ELSE 0 END) AS customers_needing_attention,
+# MAGIC        SUM(CASE WHEN resolution_status IN ('PENDING_STEWARD_REVIEW', 'ERP_ONLY_UNMATCHED') OR latest_source_version_rejected OR NULLIF(TRIM(golden_customer_name), '') IS NULL OR NULLIF(TRIM(golden_meter_id_norm), '') IS NULL OR NULLIF(TRIM(golden_address), '') IS NULL OR NULLIF(TRIM(golden_service_type), '') IS NULL OR NULLIF(TRIM(golden_status), '') IS NULL OR has_linked_exception THEN 1 ELSE 0 END) AS customers_needing_attention,
 # MAGIC        SUM(CASE WHEN resolution_status IN ('AUTO_MATCHED_HIGH_CONFIDENCE', 'STEWARD_APPROVED_MATCH') AND NULLIF(TRIM(golden_customer_name), '') IS NOT NULL AND NULLIF(TRIM(golden_meter_id_norm), '') IS NOT NULL AND NULLIF(TRIM(golden_address), '') IS NOT NULL AND NULLIF(TRIM(golden_service_type), '') IS NOT NULL AND NULLIF(TRIM(golden_status), '') IS NOT NULL THEN 1 ELSE 0 END) AS trusted_customer_profiles,
 # MAGIC        ROUND(AVG((CASE WHEN NULLIF(TRIM(golden_customer_name), '') IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN NULLIF(TRIM(golden_meter_id_norm), '') IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN NULLIF(TRIM(golden_address), '') IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN NULLIF(TRIM(golden_service_type), '') IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN NULLIF(TRIM(golden_status), '') IS NOT NULL THEN 1 ELSE 0 END) / 5.0) * 100, 1) AS average_profile_completeness_pct,
 # MAGIC        ROUND(AVG(match_score), 4) AS average_match_confidence,
 # MAGIC        MAX(gold_published_at) AS portfolio_as_of
-# MAGIC FROM mdm.gold_customer_master;
+# MAGIC FROM customer_profiles;
 # MAGIC
 # MAGIC CREATE OR REPLACE VIEW mdm.vw_utility_profile_quality AS
 # MAGIC WITH completeness AS (

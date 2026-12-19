@@ -467,7 +467,42 @@ def load_data() -> tuple[dict[str, pd.DataFrame], str, str | None]:
                     f"SELECT priority_tier, COUNT(*) AS exception_count FROM {CATALOG}.{SCHEMA}.gold_exception_risk_scores GROUP BY priority_tier ORDER BY exception_count DESC"
                 ),
                 "business_kpis": query_databricks(
-                    f"SELECT COUNT(*) AS utility_accounts, SUM(CASE WHEN upper(golden_status) = 'ACTIVE' THEN 1 ELSE 0 END) AS active_accounts, SUM(CASE WHEN NULLIF(TRIM(golden_meter_id_norm), '') IS NOT NULL THEN 1 ELSE 0 END) AS accounts_with_meter, SUM(CASE WHEN resolution_status = 'AUTO_MATCHED_HIGH_CONFIDENCE' THEN 1 ELSE 0 END) AS auto_linked_accounts, SUM(CASE WHEN resolution_status = 'PENDING_STEWARD_REVIEW' THEN 1 ELSE 0 END) AS accounts_pending_review, SUM(CASE WHEN latest_source_version_rejected THEN 1 ELSE 0 END) AS protected_accounts, SUM(CASE WHEN ops_event_id IS NOT NULL THEN 1 ELSE 0 END) AS multi_source_accounts, SUM(CASE WHEN erp_updated_at >= current_timestamp() - INTERVAL 30 DAYS THEN 1 ELSE 0 END) AS recently_updated_accounts, SUM(CASE WHEN resolution_status IN ('PENDING_STEWARD_REVIEW', 'ERP_ONLY_UNMATCHED') OR latest_source_version_rejected OR NULLIF(TRIM(golden_customer_name), '') IS NULL OR NULLIF(TRIM(golden_meter_id_norm), '') IS NULL OR NULLIF(TRIM(golden_address), '') IS NULL OR NULLIF(TRIM(golden_service_type), '') IS NULL OR NULLIF(TRIM(golden_status), '') IS NULL THEN 1 ELSE 0 END) AS customers_needing_attention, SUM(CASE WHEN resolution_status IN ('AUTO_MATCHED_HIGH_CONFIDENCE', 'STEWARD_APPROVED_MATCH') AND NULLIF(TRIM(golden_customer_name), '') IS NOT NULL AND NULLIF(TRIM(golden_meter_id_norm), '') IS NOT NULL AND NULLIF(TRIM(golden_address), '') IS NOT NULL AND NULLIF(TRIM(golden_service_type), '') IS NOT NULL AND NULLIF(TRIM(golden_status), '') IS NOT NULL THEN 1 ELSE 0 END) AS trusted_customer_profiles, ROUND(AVG((CASE WHEN NULLIF(TRIM(golden_customer_name), '') IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN NULLIF(TRIM(golden_meter_id_norm), '') IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN NULLIF(TRIM(golden_address), '') IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN NULLIF(TRIM(golden_service_type), '') IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN NULLIF(TRIM(golden_status), '') IS NOT NULL THEN 1 ELSE 0 END) / 5.0) * 100, 1) AS average_profile_completeness_pct, ROUND(AVG(match_score), 4) AS average_match_confidence, MAX(gold_published_at) AS portfolio_as_of FROM {CATALOG}.{SCHEMA}.gold_customer_master"
+                    f"""WITH exception_accounts AS (
+                         SELECT DISTINCT regexp_extract(entity_key, '(ERP[0-9]+)', 1) AS erp_customer_id
+                         FROM {CATALOG}.{SCHEMA}.gold_exception_risk_scores
+                         WHERE regexp_extract(entity_key, '(ERP[0-9]+)', 1) <> ''
+                       )
+                       SELECT COUNT(*) AS utility_accounts,
+                         SUM(CASE WHEN upper(g.golden_status) = 'ACTIVE' THEN 1 ELSE 0 END) AS active_accounts,
+                         SUM(CASE WHEN NULLIF(TRIM(g.golden_meter_id_norm), '') IS NOT NULL THEN 1 ELSE 0 END) AS accounts_with_meter,
+                         SUM(CASE WHEN g.resolution_status = 'AUTO_MATCHED_HIGH_CONFIDENCE' THEN 1 ELSE 0 END) AS auto_linked_accounts,
+                         SUM(CASE WHEN g.resolution_status = 'PENDING_STEWARD_REVIEW' THEN 1 ELSE 0 END) AS accounts_pending_review,
+                         SUM(CASE WHEN g.latest_source_version_rejected THEN 1 ELSE 0 END) AS protected_accounts,
+                         SUM(CASE WHEN g.ops_event_id IS NOT NULL THEN 1 ELSE 0 END) AS multi_source_accounts,
+                         SUM(CASE WHEN g.erp_updated_at >= current_timestamp() - INTERVAL 30 DAYS THEN 1 ELSE 0 END) AS recently_updated_accounts,
+                         SUM(CASE WHEN g.resolution_status IN ('PENDING_STEWARD_REVIEW', 'ERP_ONLY_UNMATCHED')
+                           OR g.latest_source_version_rejected
+                           OR NULLIF(TRIM(g.golden_customer_name), '') IS NULL
+                           OR NULLIF(TRIM(g.golden_meter_id_norm), '') IS NULL
+                           OR NULLIF(TRIM(g.golden_address), '') IS NULL
+                           OR NULLIF(TRIM(g.golden_service_type), '') IS NULL
+                           OR NULLIF(TRIM(g.golden_status), '') IS NULL
+                           OR e.erp_customer_id IS NOT NULL THEN 1 ELSE 0 END) AS customers_needing_attention,
+                         SUM(CASE WHEN g.resolution_status IN ('AUTO_MATCHED_HIGH_CONFIDENCE', 'STEWARD_APPROVED_MATCH')
+                           AND NULLIF(TRIM(g.golden_customer_name), '') IS NOT NULL
+                           AND NULLIF(TRIM(g.golden_meter_id_norm), '') IS NOT NULL
+                           AND NULLIF(TRIM(g.golden_address), '') IS NOT NULL
+                           AND NULLIF(TRIM(g.golden_service_type), '') IS NOT NULL
+                           AND NULLIF(TRIM(g.golden_status), '') IS NOT NULL THEN 1 ELSE 0 END) AS trusted_customer_profiles,
+                         ROUND(AVG((CASE WHEN NULLIF(TRIM(g.golden_customer_name), '') IS NOT NULL THEN 1 ELSE 0 END
+                           + CASE WHEN NULLIF(TRIM(g.golden_meter_id_norm), '') IS NOT NULL THEN 1 ELSE 0 END
+                           + CASE WHEN NULLIF(TRIM(g.golden_address), '') IS NOT NULL THEN 1 ELSE 0 END
+                           + CASE WHEN NULLIF(TRIM(g.golden_service_type), '') IS NOT NULL THEN 1 ELSE 0 END
+                           + CASE WHEN NULLIF(TRIM(g.golden_status), '') IS NOT NULL THEN 1 ELSE 0 END) / 5.0) * 100, 1) AS average_profile_completeness_pct,
+                         ROUND(AVG(g.match_score), 4) AS average_match_confidence,
+                         MAX(g.gold_published_at) AS portfolio_as_of
+                       FROM {CATALOG}.{SCHEMA}.gold_customer_master g
+                       LEFT JOIN exception_accounts e ON e.erp_customer_id = g.erp_customer_id"""
                 ),
                 "service_mix": query_databricks(
                     f"SELECT COALESCE(NULLIF(golden_service_type, ''), 'UNSPECIFIED') AS service_segment, COALESCE(NULLIF(upper(golden_status), ''), 'UNSPECIFIED') AS account_status, COUNT(*) AS utility_accounts, SUM(CASE WHEN NULLIF(TRIM(golden_meter_id_norm), '') IS NOT NULL THEN 1 ELSE 0 END) AS metered_accounts, SUM(CASE WHEN resolution_status = 'AUTO_MATCHED_HIGH_CONFIDENCE' THEN 1 ELSE 0 END) AS auto_linked_accounts, SUM(CASE WHEN resolution_status = 'PENDING_STEWARD_REVIEW' THEN 1 ELSE 0 END) AS accounts_pending_review FROM {CATALOG}.{SCHEMA}.gold_customer_master GROUP BY COALESCE(NULLIF(golden_service_type, ''), 'UNSPECIFIED'), COALESCE(NULLIF(upper(golden_status), ''), 'UNSPECIFIED') ORDER BY service_segment, account_status"
@@ -541,7 +576,7 @@ with tab_overview:
     business_cards = st.columns(4)
     business_cards[0].metric("Total customers", f"{account_count:,}", help="Unique mastered utility account identities in Gold.")
     business_cards[1].metric("Active customers", f"{active_count:,}", "Based on available ERP status")
-    business_cards[2].metric("Customers needing attention", f"{int(business['customers_needing_attention']):,}", "Unique Gold profiles with review, protection or incomplete required fields")
+    business_cards[2].metric("Customers needing attention", f"{int(business['customers_needing_attention']):,}", "Unique Gold profiles with linked risk issues, review, protected updates or incomplete required fields")
     business_cards[3].metric("Trusted profiles", f"{int(business['trusted_customer_profiles']):,}", "Verified identity with all five required profile fields")
     st.caption(f"Portfolio published: {business['portfolio_as_of']} · Source: Gold customer master · Synthetic sample only; no outage, billing or SLA impact is inferred.")
 

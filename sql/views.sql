@@ -73,6 +73,16 @@ GROUP BY batch_id;
 -- Business-facing portfolio measures. These are operational account and meter
 -- counts from synthetic records; no revenue or customer-service SLA is inferred.
 CREATE OR REPLACE VIEW mdm.vw_utility_business_kpis AS
+WITH exception_accounts AS (
+    SELECT DISTINCT regexp_extract(entity_key, '(ERP[0-9]+)', 1) AS erp_customer_id
+    FROM mdm.gold_exception_risk_scores
+    WHERE regexp_extract(entity_key, '(ERP[0-9]+)', 1) <> ''
+),
+customer_profiles AS (
+    SELECT g.*, e.erp_customer_id IS NOT NULL AS has_linked_exception
+    FROM mdm.gold_customer_master g
+    LEFT JOIN exception_accounts e ON e.erp_customer_id = g.erp_customer_id
+)
 SELECT
     COUNT(*) AS utility_accounts,
     SUM(CASE WHEN upper(golden_status) = 'ACTIVE' THEN 1 ELSE 0 END) AS active_accounts,
@@ -88,7 +98,8 @@ SELECT
           OR NULLIF(TRIM(golden_meter_id_norm), '') IS NULL
           OR NULLIF(TRIM(golden_address), '') IS NULL
           OR NULLIF(TRIM(golden_service_type), '') IS NULL
-          OR NULLIF(TRIM(golden_status), '') IS NULL THEN 1 ELSE 0 END) AS customers_needing_attention,
+          OR NULLIF(TRIM(golden_status), '') IS NULL
+          OR has_linked_exception THEN 1 ELSE 0 END) AS customers_needing_attention,
     SUM(CASE WHEN resolution_status IN ('AUTO_MATCHED_HIGH_CONFIDENCE', 'STEWARD_APPROVED_MATCH')
           AND NULLIF(TRIM(golden_customer_name), '') IS NOT NULL
           AND NULLIF(TRIM(golden_meter_id_norm), '') IS NOT NULL
@@ -104,7 +115,7 @@ SELECT
     ) / 5.0) * 100, 1) AS average_profile_completeness_pct,
     ROUND(AVG(match_score), 4) AS average_match_confidence,
     MAX(gold_published_at) AS portfolio_as_of
-FROM mdm.gold_customer_master;
+FROM customer_profiles;
 
 CREATE OR REPLACE VIEW mdm.vw_utility_profile_quality AS
 WITH completeness AS (
