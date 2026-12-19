@@ -1,0 +1,20 @@
+# Utility360 — True Incremental Lakeflow Declarative Pipeline (DLT / Serverless)
+# Uses Auto Loader (cloudFiles) to incrementally ingest ONLY new CSV/JSONL files
+# arriving in /Volumes/lakshmanan_palaniappan/mdm/raw_data/ with built-in expectations.
+
+resources:
+  pipelines:
+    utility360_incremental_pipeline:
+      name: "[${bundle.target}] Utility360 Incremental Lakeflow Pipeline"
+      catalog: ${var.catalog}
+      target: ${var.schema}
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      configuration:
+        utility360.catalog: ${var.catalog}
+        utility360.schema: ${var.schema}
+        utility360.volume_path: /Volumes/${var.catalog}/${var.schema}/raw_data
+      libraries:
+        - notebook:
+            path: ../pipelines/utility360_dlt_incremental.py

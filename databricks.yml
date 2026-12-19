@@ -1,0 +1,32 @@
+# Utility360 — Databricks Asset Bundle (DAB)
+# Deploy everything (Incremental Pipeline + Multi-Task Job + Databricks App) with:
+#   databricks bundle validate -p HACKATHON
+#   databricks bundle deploy -p HACKATHON
+#   databricks bundle run utility360_orchestrator_job -p HACKATHON
+
+bundle:
+  name: utility360_ai_hackathon
+
+variables:
+  catalog:
+    description: Target Unity Catalog name
+    default: lakshmanan_palaniappan
+  schema:
+    description: Target schema name
+    default: mdm
+  warehouse_name:
+    description: Serverless SQL warehouse name
+    default: lakshmanan_palaniappan
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-a1adf718-02a7.cloud.databricks.com
+    variables:
+      catalog: lakshmanan_palaniappan
+      schema: mdm

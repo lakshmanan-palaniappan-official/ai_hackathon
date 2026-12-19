@@ -1,0 +1,85 @@
+# Utility360 — Orchestrated Multi-Task Databricks Job
+# Runs: Source Simulator -> Incremental Lakeflow Pipeline -> Entity Matching ->
+#       Gold Customer Master -> DS Anomaly & Risk Scoring -> AI Incident Assistant
+
+resources:
+  jobs:
+    utility360_orchestrator_job:
+      name: "[${bundle.target}] Utility360 End-to-End MDM Job"
+      max_concurrent_runs: 1
+      tags:
+        project: utility360
+        domain: data_engineering_utilities
+        catalog: ${var.catalog}
+        schema: ${var.schema}
+      tasks:
+        - task_key: generate_synthetic_batches
+          notebook_task:
+            notebook_path: ../notebooks/01_ingestion/01_source_simulator.py
+            source: WORKSPACE
+          max_retries: 2
+          timeout_seconds: 600
+
+        - task_key: run_incremental_lakeflow_pipeline
+          depends_on:
+            - task_key: generate_synthetic_batches
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.utility360_incremental_pipeline.id}
+            full_refresh: false
+          max_retries: 2
+          timeout_seconds: 900
+
+        - task_key: run_bronze_notebook_reconcile
+          depends_on:
+            - task_key: generate_synthetic_batches
+          notebook_task:
+            notebook_path: ../notebooks/01_ingestion/02_bronze_ingestion.py
+            source: WORKSPACE
+          max_retries: 2
+          timeout_seconds: 600
+
+        - task_key: run_silver_transformation
+          depends_on:
+            - task_key: run_bronze_notebook_reconcile
+          notebook_task:
+            notebook_path: ../notebooks/02_transformation/01_silver_transformation.py
+            source: WORKSPACE
+          max_retries: 2
+          timeout_seconds: 600
+
+        - task_key: run_entity_matching
+          depends_on:
+            - task_key: run_silver_transformation
+          notebook_task:
+            notebook_path: ../notebooks/03_master_data/01_entity_matching.py
+            source: WORKSPACE
+          max_retries: 2
+          timeout_seconds: 600
+
+        - task_key: publish_gold_customer_master
+          depends_on:
+            - task_key: run_entity_matching
+          notebook_task:
+            notebook_path: ../notebooks/03_master_data/02_golden_customer_master.py
+            source: WORKSPACE
+          max_retries: 2
+          timeout_seconds: 600
+
+        - task_key: score_anomalies_and_risk
+          depends_on:
+            - task_key: run_silver_transformation
+            - task_key: run_entity_matching
+          notebook_task:
+            notebook_path: ../notebooks/04_data_science/01_anomaly_and_risk_scoring.py
+            source: WORKSPACE
+          max_retries: 2
+          timeout_seconds: 600
+
+        - task_key: generate_ai_incident_briefs
+          depends_on:
+            - task_key: score_anomalies_and_risk
+          notebook_task:
+            notebook_path: ../notebooks/06_ai/01_ai_incident_assistant.py
+            source: WORKSPACE
+          max_retries: 1
+          timeout_seconds: 600

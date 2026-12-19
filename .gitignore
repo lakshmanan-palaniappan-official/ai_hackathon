@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.databricks/
+.env
+.venv/
+*.egg-info/
+.DS_Store
