@@ -70,11 +70,13 @@ Gold Customer Master & Lineage          DS Anomaly + Risk Scoring
 
 ---
 
-## 5. Key Results & Proof Points
-- **Zero Silent Data Loss:** 100% of Bronze rows reconciled across Silver & Gold conservation assertions.
+## 5. Key Results & Live Verified Proof Points
+- **Zero Silent Data Loss (`4/4` Reconciliation Checks PASSED):** `43` ERP + `43` Ops Bronze rows reconciled 100% into `21` golden customers, `9` quarantined records, and `16` duplicate deliveries.
+- **True Incremental Processing:** Serverless **Lakeflow / DLT Auto Loader (`cloudFiles`)** pipeline completed all **6 streaming tables** in `1m 05s` with `addNewColumns` schema evolution (`service_type`).
 - **Safe Idempotency:** Re-running Bronze ingestion marks already-landed batches as `SKIPPED`; mutated files fail loudly with `COUNT_MISMATCH`.
-- **Explainable Matching:** `ERP001` (`ABC Utilities` ↔ `ABC Utility Services`) auto-matches as `HIGH_CONFIDENCE_CANDIDATE`, while `ERP003` (`City Power` ↔ `CityPower Limited`) scores `0.8412` and routes cleanly to `REVIEW_REQUIRED` for steward approval.
-- **Responsible AI & Cost Control:** Uses `system.ai.claude-haiku-5-5` (well under the \$40 budget) with strict evidence grounding, deterministic fallback, and human approval required for mutating actions.
+- **Explainable DS Anomaly Scoring:** Combined z-score + `IsolationForest` achieved **Recall = `1.00`** (0 missed faults; caught `BATCH_008` plus real `SOURCE_ID_CONFLICT` batches in `BATCH_003/004/007/009/010` and `BATCH_001` volume spike).
+- **Live Responsible AI (`LIVE_AI` mode):** `system.ai.claude-haiku-5-5` generated evidence-grounded root-cause briefs citing exact record keys and counts, requiring human approval for any mutating action.
+- **Live BI & App:** Published AI/BI Dashboard + native `utility360-console` Databricks App with Safe Dry-Run toggle and append-only `silver_review_audit`.
 
 ---
 
