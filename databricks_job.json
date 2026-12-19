@@ -1,0 +1,85 @@
+{
+  "name": "utility360_end_to_end_mdm_pipeline",
+  "format": "MULTI_TASK",
+  "max_concurrent_runs": 1,
+  "tags": {
+    "project": "utility360",
+    "catalog": "lakshmanan_palaniappan",
+    "schema": "mdm",
+    "domain": "data_engineering_utilities"
+  },
+  "tasks": [
+    {
+      "task_key": "01_source_simulator",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/REPLACE_WITH_YOUR_EMAIL/utility360_ai_hackathon/notebooks/01_ingestion/01_source_simulator",
+        "source": "WORKSPACE"
+      },
+      "max_retries": 2,
+      "timeout_seconds": 600
+    },
+    {
+      "task_key": "02_bronze_ingestion",
+      "depends_on": [{ "task_key": "01_source_simulator" }],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/REPLACE_WITH_YOUR_EMAIL/utility360_ai_hackathon/notebooks/01_ingestion/02_bronze_ingestion",
+        "source": "WORKSPACE"
+      },
+      "max_retries": 2,
+      "timeout_seconds": 600
+    },
+    {
+      "task_key": "03_silver_transformation",
+      "depends_on": [{ "task_key": "02_bronze_ingestion" }],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/REPLACE_WITH_YOUR_EMAIL/utility360_ai_hackathon/notebooks/02_transformation/01_silver_transformation",
+        "source": "WORKSPACE"
+      },
+      "max_retries": 2,
+      "timeout_seconds": 600
+    },
+    {
+      "task_key": "04_entity_matching",
+      "depends_on": [{ "task_key": "03_silver_transformation" }],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/REPLACE_WITH_YOUR_EMAIL/utility360_ai_hackathon/notebooks/03_master_data/01_entity_matching",
+        "source": "WORKSPACE"
+      },
+      "max_retries": 2,
+      "timeout_seconds": 600
+    },
+    {
+      "task_key": "05_golden_customer_master",
+      "depends_on": [{ "task_key": "04_entity_matching" }],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/REPLACE_WITH_YOUR_EMAIL/utility360_ai_hackathon/notebooks/03_master_data/02_golden_customer_master",
+        "source": "WORKSPACE"
+      },
+      "max_retries": 2,
+      "timeout_seconds": 600
+    },
+    {
+      "task_key": "06_ds_anomaly_and_risk",
+      "depends_on": [
+        { "task_key": "03_silver_transformation" },
+        { "task_key": "04_entity_matching" }
+      ],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/REPLACE_WITH_YOUR_EMAIL/utility360_ai_hackathon/notebooks/04_data_science/01_anomaly_and_risk_scoring",
+        "source": "WORKSPACE"
+      },
+      "max_retries": 2,
+      "timeout_seconds": 600
+    },
+    {
+      "task_key": "07_ai_incident_assistant",
+      "depends_on": [{ "task_key": "06_ds_anomaly_and_risk" }],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/REPLACE_WITH_YOUR_EMAIL/utility360_ai_hackathon/notebooks/06_ai/01_ai_incident_assistant",
+        "source": "WORKSPACE"
+      },
+      "max_retries": 1,
+      "timeout_seconds": 600
+    }
+  ]
+}

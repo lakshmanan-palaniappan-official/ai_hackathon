@@ -1,0 +1,16 @@
+command:
+  - "streamlit"
+  - "run"
+  - "app.py"
+  - "--server.port"
+  - "8000"
+  - "--server.address"
+  - "0.0.0.0"
+
+env:
+  - name: UNITY_CATALOG
+    value: "lakshmanan_palaniappan"
+  - name: UNITY_SCHEMA
+    value: "mdm"
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse

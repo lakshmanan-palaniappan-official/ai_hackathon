@@ -1,0 +1,152 @@
+# Utility360 — Metadata-Driven Data Quality Rules
+# Dimensions covered: schema, completeness, validity, uniqueness, freshness, reconciliation
+
+version: "1.0"
+
+erp_rules:
+  - rule_id: ERP_DQ_001
+    dimension: completeness
+    field: source_record_id
+    condition: NOT NULL AND TRIM != ''
+    error_code: MISSING_SOURCE_RECORD_ID
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: ERP_DQ_002
+    dimension: completeness
+    field: customer_id
+    condition: NOT NULL AND TRIM != ''
+    error_code: MISSING_CUSTOMER_ID
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: ERP_DQ_003
+    dimension: completeness
+    field: customer_name_norm
+    condition: NOT NULL AND != ''
+    error_code: MISSING_CUSTOMER_NAME
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: ERP_DQ_004
+    dimension: completeness
+    field: meter_id_norm
+    condition: NOT NULL AND != ''
+    error_code: MISSING_METER_ID
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: ERP_DQ_005
+    dimension: completeness
+    field: address_norm
+    condition: NOT NULL AND != ''
+    error_code: MISSING_ADDRESS
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: ERP_DQ_006
+    dimension: validity
+    field: status_norm
+    condition: IN ('ACTIVE', 'INACTIVE')
+    error_code: INVALID_CUSTOMER_STATUS
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: ERP_DQ_007
+    dimension: validity
+    field: record_version_int
+    condition: NOT NULL AND >= 1
+    error_code: INVALID_RECORD_VERSION
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: ERP_DQ_008
+    dimension: validity
+    field: source_updated_ts
+    condition: NOT NULL (valid ISO-8601 timestamp)
+    error_code: INVALID_SOURCE_UPDATED_TIMESTAMP
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: ERP_DQ_009
+    dimension: uniqueness
+    field: source_record_id
+    condition: EXACT payload duplicates routed to silver_duplicate_records; conflicting payloads quarantined
+    error_code: CONFLICTING_PAYLOAD_FOR_SOURCE_RECORD_ID
+    severity: ERROR
+    action: QUARANTINE_OR_DEDUPE
+
+operations_rules:
+  - rule_id: OPS_DQ_001
+    dimension: completeness
+    field: event_id
+    condition: NOT NULL AND TRIM != ''
+    error_code: MISSING_EVENT_ID
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: OPS_DQ_002
+    dimension: completeness
+    field: account_name_norm
+    condition: NOT NULL AND != ''
+    error_code: MISSING_ACCOUNT_NAME
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: OPS_DQ_003
+    dimension: validity
+    field: meter_number_norm
+    condition: NOT NULL AND != '' AND != 'INVALID-METER'
+    error_code: INVALID_METER_NUMBER
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: OPS_DQ_004
+    dimension: completeness
+    field: location_norm
+    condition: NOT NULL AND != ''
+    error_code: MISSING_LOCATION
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: OPS_DQ_005
+    dimension: validity
+    field: event_type_norm
+    condition: IN ('METER_REGISTERED', 'CUSTOMER_UPDATED')
+    error_code: INVALID_EVENT_TYPE
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: OPS_DQ_006
+    dimension: validity
+    field: event_timestamp_ts
+    condition: NOT NULL (valid ISO-8601 timestamp)
+    error_code: INVALID_EVENT_TIMESTAMP
+    severity: ERROR
+    action: QUARANTINE
+
+  - rule_id: OPS_DQ_007
+    dimension: freshness
+    field: event_timestamp_ts
+    condition: ">= batch_reference_ts - INTERVAL 7 DAYS"
+    error_code: LATE_ARRIVAL_EVENT
+    severity: WARNING
+    action: FLAG_AND_MONITOR
+
+  - rule_id: OPS_DQ_008
+    dimension: uniqueness
+    field: event_id
+    condition: EXACT payload duplicates routed to silver_duplicate_records; conflicting payloads quarantined
+    error_code: CONFLICTING_PAYLOAD_FOR_EVENT_ID
+    severity: ERROR
+    action: QUARANTINE_OR_DEDUPE
+
+reconciliation_assertions:
+  - name: source_to_bronze_count
+    rule: manifest.record_count == bronze_landed_count per batch and source
+  - name: erp_bronze_to_silver_conservation
+    rule: bronze_erp == silver_quarantine(ERP) + silver_duplicates(ERP) + silver_erp_history
+  - name: ops_bronze_to_silver_conservation
+    rule: bronze_ops == silver_quarantine(OPS) + silver_duplicates(OPS) + silver_ops_events
+  - name: silver_to_gold_customer_conservation
+    rule: silver_erp_customers(count) == gold_customer_master(erp_linked_rows)

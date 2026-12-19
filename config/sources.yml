@@ -1,0 +1,71 @@
+# Utility360 — Metadata-Driven Source Configuration
+# Used by Bronze ingestion, Silver validation, and documentation.
+
+catalog: lakshmanan_palaniappan
+schema: mdm
+volume: raw_data
+base_path: /Volumes/lakshmanan_palaniappan/mdm/raw_data
+
+defaults:
+  timezone: UTC
+  base_timestamp_utc: "2026-12-01T00:00:00+00:00"
+  late_arrival_threshold_days: 7
+  idempotency_mode: batch_manifest_reconciliation
+  schema_evolution_mode: mergeSchema
+
+sources:
+  ERP:
+    description: Synthetic ERP customer master feed (CSV batches)
+    format: csv
+    path: /Volumes/lakshmanan_palaniappan/mdm/raw_data/erp
+    file_pattern: customers.csv
+    target_bronze_table: lakshmanan_palaniappan.mdm.bronze_erp_customers
+    primary_key: source_record_id
+    business_key: customer_id
+    required_columns:
+      - source_record_id
+      - customer_id
+      - customer_name
+      - meter_id
+      - address
+      - status
+      - record_version
+      - source_updated_at
+    optional_evolution_columns:
+      - service_type   # Introduced in BATCH_002 (schema v2.0)
+    stable_hash_columns:
+      - customer_id
+      - customer_name
+      - meter_id
+      - address
+      - status
+      - record_version
+      - source_updated_at
+
+  OPERATIONS:
+    description: Synthetic Operations meter event stream (JSON Lines batches)
+    format: json
+    path: /Volumes/lakshmanan_palaniappan/mdm/raw_data/operations
+    file_pattern: events.json
+    target_bronze_table: lakshmanan_palaniappan.mdm.bronze_ops_events
+    primary_key: event_id
+    business_key: meter_number
+    required_columns:
+      - event_id
+      - account_name
+      - meter_number
+      - location
+      - event_type
+      - event_timestamp
+    optional_evolution_columns:
+      - service_type   # Introduced in BATCH_002 (schema v2.0)
+    stable_hash_columns:
+      - account_name
+      - meter_number
+      - location
+      - event_type
+      - event_timestamp
+
+manifests:
+  path: /Volumes/lakshmanan_palaniappan/mdm/raw_data/manifests
+  audit_table: lakshmanan_palaniappan.mdm.bronze_ingestion_audit

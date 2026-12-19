@@ -1,0 +1,47 @@
+# Utility360 — Entity Resolution & Survivorship Configuration
+
+version: "1.0"
+
+weights:
+  meter_score: 0.50       # Exact normalized meter ID match (1.0 or 0.0)
+  name_score: 0.30        # Normalized Levenshtein similarity on customer/account name
+  address_score: 0.20     # Normalized Levenshtein similarity on address/location
+
+candidate_blocking:
+  meter_exact_match: true
+  min_name_score: 0.45
+  min_address_score: 0.80
+
+thresholds:
+  high_confidence: 0.85
+  review_required: 0.60
+  meter_conflict_name_min: 0.70
+  meter_conflict_address_min: 0.70
+
+statuses:
+  - HIGH_CONFIDENCE_CANDIDATE
+  - REVIEW_REQUIRED
+  - REVIEW_AMBIGUOUS
+  - REVIEW_METER_CONFLICT
+  - LOW_CONFIDENCE
+
+survivorship:
+  golden_customer_id: "MDM-{erp_customer_id}"
+  authoritative_source:
+    customer_id: ERP
+    customer_name: ERP
+    address: ERP
+    status: ERP
+    meter_id: ERP
+    service_type: COALESCE(ERP, OPERATIONS)
+    latest_ops_event_type: OPERATIONS
+    latest_ops_event_timestamp: OPERATIONS
+  approval_policy:
+    auto_link_statuses:
+      - HIGH_CONFIDENCE_CANDIDATE
+    require_steward_approval_statuses:
+      - REVIEW_REQUIRED
+      - REVIEW_AMBIGUOUS
+      - REVIEW_METER_CONFLICT
+    never_auto_delete_raw: true
+    dry_run_default: true
