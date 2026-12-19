@@ -1,0 +1,1639 @@
+{
+  "datasets": [
+    {
+      "name": "ds_kpis",
+      "displayName": "Pipeline and data quality measures",
+      "queryLines": [
+        "SELECT * FROM lakshmanan_palaniappan.mdm.vw_executive_kpis"
+      ]
+    },
+    {
+      "name": "ds_anomalies",
+      "displayName": "Batch Anomaly Scores",
+      "queryLines": [
+        "SELECT batch_id, erp_record_count, ops_record_count, invalid_record_count, duplicate_record_count, late_arrival_count, statistical_z_score, isolation_forest_score, combined_anomaly_score, is_anomalous, anomaly_reason FROM lakshmanan_palaniappan.mdm.gold_batch_anomaly_scores ORDER BY batch_id"
+      ]
+    },
+    {
+      "name": "ds_recon",
+      "displayName": "Reconciliation Assertions",
+      "queryLines": [
+        "SELECT check_name, expected_count, actual_count, passed, rule_description FROM lakshmanan_palaniappan.mdm.gold_reconciliation_summary"
+      ]
+    },
+    {
+      "name": "ds_exceptions",
+      "displayName": "Exception Risk Queue",
+      "queryLines": [
+        "SELECT exception_id, exception_type, source_system, batch_id, entity_key, risk_score, priority_tier, risk_factors FROM lakshmanan_palaniappan.mdm.gold_exception_risk_scores ORDER BY risk_score DESC LIMIT 50"
+      ]
+    },
+    {
+      "name": "ds_ai",
+      "displayName": "AI Incident Briefs",
+      "queryLines": [
+        "SELECT batch_id, severity, root_cause_category, incident_summary, affected_datasets, recommended_next_action, requires_approval, model_name, generation_mode FROM lakshmanan_palaniappan.mdm.gold_ai_incident_briefs ORDER BY batch_id"
+      ]
+    },
+    {
+      "name": "ds_lineage",
+      "displayName": "Record Lineage",
+      "queryLines": [
+        "SELECT golden_customer_id, erp_customer_id, golden_customer_name, golden_meter_id, resolution_status, match_score, erp_source_record_id, erp_batch_id, ops_event_id, ops_batch_id, latest_source_version_rejected FROM lakshmanan_palaniappan.mdm.vw_record_lineage ORDER BY erp_customer_id"
+      ]
+    },
+    {
+      "name": "ds_batch_volume",
+      "displayName": "Source Volume by Batch",
+      "queryLines": [
+        "SELECT batch_id, 'ERP' AS source_system, erp_record_count AS record_count FROM lakshmanan_palaniappan.mdm.gold_batch_anomaly_scores UNION ALL SELECT batch_id, 'OPERATIONS' AS source_system, ops_record_count AS record_count FROM lakshmanan_palaniappan.mdm.gold_batch_anomaly_scores ORDER BY batch_id, source_system"
+      ]
+    },
+    {
+      "name": "ds_issue_counts",
+      "displayName": "Quality Issues by Batch",
+      "queryLines": [
+        "SELECT batch_id, source_system, 'QUARANTINE' AS issue_type, COUNT(*) AS record_count FROM lakshmanan_palaniappan.mdm.silver_quarantine GROUP BY batch_id, source_system UNION ALL SELECT batch_id, source_system, 'DUPLICATE' AS issue_type, COUNT(*) AS record_count FROM lakshmanan_palaniappan.mdm.silver_duplicate_records GROUP BY batch_id, source_system ORDER BY batch_id, source_system, issue_type"
+      ]
+    },
+    {
+      "name": "ds_resolution",
+      "displayName": "Account master resolution status",
+      "queryLines": [
+        "SELECT resolution_status, COUNT(*) AS customer_count FROM lakshmanan_palaniappan.mdm.gold_customer_master GROUP BY resolution_status ORDER BY customer_count DESC"
+      ]
+    },
+    {
+      "name": "ds_business_kpis",
+      "displayName": "Utility account portfolio",
+      "queryLines": [
+        "SELECT * FROM lakshmanan_palaniappan.mdm.vw_utility_business_kpis"
+      ]
+    },
+    {
+      "name": "ds_service_mix",
+      "displayName": "Account mix by service and status",
+      "queryLines": [
+        "SELECT service_segment, account_status, utility_accounts, metered_accounts, auto_linked_accounts, accounts_pending_review FROM lakshmanan_palaniappan.mdm.vw_utility_service_mix ORDER BY service_segment, account_status"
+      ]
+    },
+    {
+      "name": "ds_exception_exposure",
+      "displayName": "Utility accounts linked to source exceptions",
+      "queryLines": [
+        "SELECT source_system, priority_tier, affected_source_records, linked_utility_accounts, average_risk_score, highest_risk_score FROM lakshmanan_palaniappan.mdm.vw_utility_exception_exposure ORDER BY CASE priority_tier WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, source_system"
+      ]
+    },
+    {
+      "name": "ds_identity_distribution",
+      "displayName": "Customers by identity verification state",
+      "queryLines": [
+        "SELECT identity_state, utility_accounts FROM lakshmanan_palaniappan.mdm.vw_utility_identity_distribution ORDER BY identity_state"
+      ]
+    },
+    {
+      "name": "ds_profile_quality",
+      "displayName": "Customer profile attribute completeness",
+      "queryLines": [
+        "SELECT profile_attribute, complete_accounts, total_accounts, completeness_pct FROM lakshmanan_palaniappan.mdm.vw_utility_profile_quality ORDER BY completeness_pct, profile_attribute"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "page_business_pulse",
+      "displayName": "Customer Intelligence Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "w_business_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Customer Intelligence Overview | Utility360\n",
+                "Customer identity ? profile health ? service context ? evidence-linked customer attention ? synthetic project records"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_customer_utility_accounts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_business_kpis",
+                  "fields": [
+                    {
+                      "name": "utility_accounts",
+                      "expression": "`utility_accounts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "utility_accounts",
+                  "displayName": "Total Customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total Customers"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_customer_active_accounts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_business_kpis",
+                  "fields": [
+                    {
+                      "name": "active_accounts",
+                      "expression": "`active_accounts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "active_accounts",
+                  "displayName": "Active Customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Active Customers"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_customer_customers_needing_attention",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_business_kpis",
+                  "fields": [
+                    {
+                      "name": "customers_needing_attention",
+                      "expression": "`customers_needing_attention`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "customers_needing_attention",
+                  "displayName": "Customers Needing Attention"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customers Needing Attention"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_customer_trusted_customer_profiles",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_business_kpis",
+                  "fields": [
+                    {
+                      "name": "trusted_customer_profiles",
+                      "expression": "`trusted_customer_profiles`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "trusted_customer_profiles",
+                  "displayName": "Trusted Customer Profiles"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Trusted Customer Profiles"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_customer_multi_source_accounts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_business_kpis",
+                  "fields": [
+                    {
+                      "name": "multi_source_accounts",
+                      "expression": "`multi_source_accounts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "multi_source_accounts",
+                  "displayName": "Linked to Multiple Sources"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Linked to Multiple Sources"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_customer_recently_updated_accounts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_business_kpis",
+                  "fields": [
+                    {
+                      "name": "recently_updated_accounts",
+                      "expression": "`recently_updated_accounts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "recently_updated_accounts",
+                  "displayName": "Recently Updated ? 30 Days"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Recently Updated ? 30 Days"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_business_service_mix",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_service_mix",
+                  "fields": [
+                    {
+                      "name": "service_segment",
+                      "expression": "`service_segment`"
+                    },
+                    {
+                      "name": "account_status",
+                      "expression": "`account_status`"
+                    },
+                    {
+                      "name": "utility_accounts",
+                      "expression": "`utility_accounts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "service_segment",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Service Segment"
+                },
+                "y": {
+                  "fieldName": "utility_accounts",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Utility Accounts"
+                },
+                "color": {
+                  "fieldName": "account_status",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Account Status"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customer distribution by utility service segment"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 2,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_customer_identity_distribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_identity_distribution",
+                  "fields": [
+                    {
+                      "name": "identity_state",
+                      "expression": "`identity_state`"
+                    },
+                    {
+                      "name": "utility_accounts",
+                      "expression": "`utility_accounts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "identity_state",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Identity State"
+                },
+                "y": {
+                  "fieldName": "utility_accounts",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                },
+                "color": {
+                  "fieldName": "identity_state",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Identity State"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customer identity verification state"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 6,
+            "width": 2,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_customer_profile_quality",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_profile_quality",
+                  "fields": [
+                    {
+                      "name": "profile_attribute",
+                      "expression": "`profile_attribute`"
+                    },
+                    {
+                      "name": "completeness_pct",
+                      "expression": "`completeness_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "profile_attribute",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Profile Attribute"
+                },
+                "y": {
+                  "fieldName": "completeness_pct",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Complete Profiles (%)"
+                },
+                "color": {
+                  "fieldName": "profile_attribute",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Profile Attribute"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customer profile completeness by required attribute"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 6,
+            "width": 2,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_business_exception_exposure",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_exception_exposure",
+                  "fields": [
+                    {
+                      "name": "source_system",
+                      "expression": "`source_system`"
+                    },
+                    {
+                      "name": "priority_tier",
+                      "expression": "`priority_tier`"
+                    },
+                    {
+                      "name": "affected_source_records",
+                      "expression": "`affected_source_records`"
+                    },
+                    {
+                      "name": "linked_utility_accounts",
+                      "expression": "`linked_utility_accounts`"
+                    },
+                    {
+                      "name": "average_risk_score",
+                      "expression": "`average_risk_score`"
+                    },
+                    {
+                      "name": "highest_risk_score",
+                      "expression": "`highest_risk_score`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "source_system",
+                    "displayName": "Source system"
+                  },
+                  {
+                    "fieldName": "priority_tier",
+                    "displayName": "Priority"
+                  },
+                  {
+                    "fieldName": "affected_source_records",
+                    "displayName": "Source records"
+                  },
+                  {
+                    "fieldName": "linked_utility_accounts",
+                    "displayName": "Linked accounts"
+                  },
+                  {
+                    "fieldName": "average_risk_score",
+                    "displayName": "Average risk / 100"
+                  },
+                  {
+                    "fieldName": "highest_risk_score",
+                    "displayName": "Peak risk / 100"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customer issues: source records and linked customer profiles"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_overview",
+      "displayName": "Engineering reliability & data quality",
+      "layout": [
+        {
+          "widget": {
+            "name": "w_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# DE-065 Utility360 - Master Data Harmonisation and Operational Health\n",
+                "Synthetic utility feeds | BATCH_008 controlled fault | BATCH_011 volume scale-up | Bronze -> Silver -> Matching -> Gold -> DS Anomaly -> AI Incident Briefs"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_bronze",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "bronze_erp_rows",
+                      "expression": "`bronze_erp_rows`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "bronze_erp_rows",
+                  "displayName": "Bronze ERP Rows"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Bronze ERP Rows"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_gold",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "golden_customers",
+                      "expression": "`golden_customers`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "golden_customers",
+                  "displayName": "Golden Customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Golden Customers"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_quar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "quarantined_records",
+                      "expression": "`quarantined_records`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "quarantined_records",
+                  "displayName": "Quarantined Records"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Quarantined Records"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_bar_anom",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_anomalies",
+                  "fields": [
+                    {
+                      "name": "batch_id",
+                      "expression": "`batch_id`"
+                    },
+                    {
+                      "name": "combined_anomaly_score",
+                      "expression": "`combined_anomaly_score`"
+                    },
+                    {
+                      "name": "is_anomalous",
+                      "expression": "`is_anomalous`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "batch_id",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Batch ID"
+                },
+                "y": {
+                  "fieldName": "combined_anomaly_score",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Combined Anomaly Score (0-100)"
+                },
+                "color": {
+                  "fieldName": "is_anomalous",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Flagged anomaly"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Batch Anomaly Scores (Z-Score + IsolationForest)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_tbl_recon",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_recon",
+                  "fields": [
+                    {
+                      "name": "check_name",
+                      "expression": "`check_name`"
+                    },
+                    {
+                      "name": "expected_count",
+                      "expression": "`expected_count`"
+                    },
+                    {
+                      "name": "actual_count",
+                      "expression": "`actual_count`"
+                    },
+                    {
+                      "name": "passed",
+                      "expression": "`passed`"
+                    },
+                    {
+                      "name": "rule_description",
+                      "expression": "`rule_description`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "check_name",
+                    "displayName": "Check"
+                  },
+                  {
+                    "fieldName": "expected_count",
+                    "displayName": "Expected"
+                  },
+                  {
+                    "fieldName": "actual_count",
+                    "displayName": "Actual"
+                  },
+                  {
+                    "fieldName": "passed",
+                    "displayName": "Passed"
+                  },
+                  {
+                    "fieldName": "rule_description",
+                    "displayName": "Rule"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "End-to-End Reconciliation Assertions (Bronze → Silver → Gold)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_ops",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "bronze_ops_rows",
+                      "expression": "`bronze_ops_rows`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "bronze_ops_rows",
+                  "displayName": "Bronze Operations Rows"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Bronze Operations Rows"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_silver",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "silver_current_customers",
+                      "expression": "`silver_current_customers`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "silver_current_customers",
+                  "displayName": "Current Silver Customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Current Silver Customers"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_dups",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "duplicate_deliveries",
+                      "expression": "`duplicate_deliveries`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "duplicate_deliveries",
+                  "displayName": "Duplicate Deliveries"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Duplicate Deliveries"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_matches",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "high_confidence_matches",
+                      "expression": "`high_confidence_matches`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "high_confidence_matches",
+                  "displayName": "High Confidence Matches"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "High Confidence Matches"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_conflicts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "match_conflicts",
+                      "expression": "`match_conflicts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "match_conflicts",
+                  "displayName": "Match Conflicts"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Match Conflicts"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 6,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_kpi_anomalies",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "anomalous_batches",
+                      "expression": "`anomalous_batches`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "anomalous_batches",
+                  "displayName": "Anomalous Batches"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Anomalous Batches"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 6,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w_bar_volume",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_batch_volume",
+                  "fields": [
+                    {
+                      "name": "batch_id",
+                      "expression": "`batch_id`"
+                    },
+                    {
+                      "name": "source_system",
+                      "expression": "`source_system`"
+                    },
+                    {
+                      "name": "record_count",
+                      "expression": "`record_count`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "batch_id",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Batch Id"
+                },
+                "y": {
+                  "fieldName": "record_count",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Record Count"
+                },
+                "color": {
+                  "fieldName": "source_system",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Source System"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Source Volume by Batch"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_bar_issues",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_issue_counts",
+                  "fields": [
+                    {
+                      "name": "batch_id",
+                      "expression": "`batch_id`"
+                    },
+                    {
+                      "name": "source_system",
+                      "expression": "`source_system`"
+                    },
+                    {
+                      "name": "issue_type",
+                      "expression": "`issue_type`"
+                    },
+                    {
+                      "name": "record_count",
+                      "expression": "`record_count`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "batch_id",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Batch Id"
+                },
+                "y": {
+                  "fieldName": "record_count",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Record Count"
+                },
+                "color": {
+                  "fieldName": "issue_type",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Issue Type"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Quarantine and Duplicate Workload by Batch"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 22,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_bar_resolution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_resolution",
+                  "fields": [
+                    {
+                      "name": "resolution_status",
+                      "expression": "`resolution_status`"
+                    },
+                    {
+                      "name": "customer_count",
+                      "expression": "`customer_count`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "resolution_status",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Resolution Status"
+                },
+                "y": {
+                  "fieldName": "customer_count",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customer Count"
+                },
+                "color": {
+                  "fieldName": "resolution_status",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Resolution Status"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customer Master Resolution Mix"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 27,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "page_exceptions",
+      "displayName": "Incident queue & account traceability",
+      "layout": [
+        {
+          "widget": {
+            "name": "w_tbl_ai",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_ai",
+                  "fields": [
+                    {
+                      "name": "batch_id",
+                      "expression": "`batch_id`"
+                    },
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "root_cause_category",
+                      "expression": "`root_cause_category`"
+                    },
+                    {
+                      "name": "incident_summary",
+                      "expression": "`incident_summary`"
+                    },
+                    {
+                      "name": "recommended_next_action",
+                      "expression": "`recommended_next_action`"
+                    },
+                    {
+                      "name": "model_name",
+                      "expression": "`model_name`"
+                    },
+                    {
+                      "name": "generation_mode",
+                      "expression": "`generation_mode`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "batch_id",
+                    "displayName": "Batch"
+                  },
+                  {
+                    "fieldName": "severity",
+                    "displayName": "Severity"
+                  },
+                  {
+                    "fieldName": "root_cause_category",
+                    "displayName": "Root Cause"
+                  },
+                  {
+                    "fieldName": "incident_summary",
+                    "displayName": "AI Incident Summary"
+                  },
+                  {
+                    "fieldName": "recommended_next_action",
+                    "displayName": "Recommended Action"
+                  },
+                  {
+                    "fieldName": "model_name",
+                    "displayName": "Model"
+                  },
+                  {
+                    "fieldName": "generation_mode",
+                    "displayName": "Mode"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Evidence-Grounded AI Incident Briefs (system.ai.claude-haiku-5-5)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_tbl_exc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_exceptions",
+                  "fields": [
+                    {
+                      "name": "exception_id",
+                      "expression": "`exception_id`"
+                    },
+                    {
+                      "name": "exception_type",
+                      "expression": "`exception_type`"
+                    },
+                    {
+                      "name": "source_system",
+                      "expression": "`source_system`"
+                    },
+                    {
+                      "name": "batch_id",
+                      "expression": "`batch_id`"
+                    },
+                    {
+                      "name": "risk_score",
+                      "expression": "`risk_score`"
+                    },
+                    {
+                      "name": "priority_tier",
+                      "expression": "`priority_tier`"
+                    },
+                    {
+                      "name": "risk_factors",
+                      "expression": "`risk_factors`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "exception_id",
+                    "displayName": "Exception ID"
+                  },
+                  {
+                    "fieldName": "exception_type",
+                    "displayName": "Type"
+                  },
+                  {
+                    "fieldName": "source_system",
+                    "displayName": "Source"
+                  },
+                  {
+                    "fieldName": "batch_id",
+                    "displayName": "Batch"
+                  },
+                  {
+                    "fieldName": "risk_score",
+                    "displayName": "Risk Score"
+                  },
+                  {
+                    "fieldName": "priority_tier",
+                    "displayName": "Tier"
+                  },
+                  {
+                    "fieldName": "risk_factors",
+                    "displayName": "Factors"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Prioritised Exception Risk Queue"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_tbl_lin",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_lineage",
+                  "fields": [
+                    {
+                      "name": "golden_customer_id",
+                      "expression": "`golden_customer_id`"
+                    },
+                    {
+                      "name": "erp_customer_id",
+                      "expression": "`erp_customer_id`"
+                    },
+                    {
+                      "name": "golden_customer_name",
+                      "expression": "`golden_customer_name`"
+                    },
+                    {
+                      "name": "golden_meter_id",
+                      "expression": "`golden_meter_id`"
+                    },
+                    {
+                      "name": "resolution_status",
+                      "expression": "`resolution_status`"
+                    },
+                    {
+                      "name": "match_score",
+                      "expression": "`match_score`"
+                    },
+                    {
+                      "name": "erp_source_record_id",
+                      "expression": "`erp_source_record_id`"
+                    },
+                    {
+                      "name": "ops_event_id",
+                      "expression": "`ops_event_id`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "golden_customer_id",
+                    "displayName": "Golden ID"
+                  },
+                  {
+                    "fieldName": "erp_customer_id",
+                    "displayName": "ERP ID"
+                  },
+                  {
+                    "fieldName": "golden_customer_name",
+                    "displayName": "Name"
+                  },
+                  {
+                    "fieldName": "golden_meter_id",
+                    "displayName": "Meter"
+                  },
+                  {
+                    "fieldName": "resolution_status",
+                    "displayName": "Status"
+                  },
+                  {
+                    "fieldName": "match_score",
+                    "displayName": "Score"
+                  },
+                  {
+                    "fieldName": "erp_source_record_id",
+                    "displayName": "ERP Record"
+                  },
+                  {
+                    "fieldName": "ops_event_id",
+                    "displayName": "Ops Event"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "End-to-End Customer Record Lineage"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}

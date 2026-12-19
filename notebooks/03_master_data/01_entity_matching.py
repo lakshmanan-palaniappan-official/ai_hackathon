@@ -217,29 +217,34 @@ print("Source-side matching keys are unique.")
 
 # COMMAND ----------
 
-erp_for_pairs = erp_matching.withColumn(
-    "_join_key",
-    F.lit(1)
-)
-
-ops_for_pairs = ops_current.withColumn(
-    "_join_key",
-    F.lit(1)
-)
+erp_for_pairs = erp_matching
+ops_for_pairs = ops_current
 
 
-all_pairs = (
-    erp_for_pairs
-    .join(
-        ops_for_pairs,
-        on="_join_key",
-        how="inner"
+def blocked_pairs(left_key, right_key):
+    """Return plausible pairs for one normalized blocking key."""
+    left = erp_for_pairs.alias("erp")
+    right = ops_for_pairs.alias("ops")
+    return left.join(
+        right,
+        F.col(f"erp.{left_key}") == F.col(f"ops.{right_key}"),
+        "inner",
     )
-    .drop("_join_key")
+
+
+# Keep candidate generation bounded as the customer master grows. The prior
+# constant-key join built the full ERP x Operations Cartesian product (100M
+# rows at 10K records per source). Exact normalized meter, name, or location
+# blocks retain likely cross-system candidates; the weighted Levenshtein score
+# below still compares all three attributes and keeps the existing review rules.
+all_pairs = (
+    blocked_pairs("erp_meter_norm", "ops_meter_norm")
+    .unionByName(blocked_pairs("erp_name_norm", "ops_name_norm"))
+    .unionByName(blocked_pairs("erp_address_norm", "ops_location_norm"))
+    .dropDuplicates(["erp_customer_id", "ops_meter_norm"])
 )
 
-
-print("Total possible ERP/Operations pairs:", all_pairs.count())
+print("Blocked ERP/Operations candidate pairs:", all_pairs.count())
 
 # COMMAND ----------
 

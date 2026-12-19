@@ -23,6 +23,7 @@ resources:
         - task_key: run_incremental_lakeflow_pipeline
           depends_on:
             - task_key: generate_synthetic_batches
+            - task_key: generate_scale_batch
           pipeline_task:
             pipeline_id: ${resources.pipelines.utility360_incremental_pipeline.id}
             full_refresh: false
@@ -32,8 +33,18 @@ resources:
         - task_key: run_bronze_notebook_reconcile
           depends_on:
             - task_key: generate_synthetic_batches
+            - task_key: generate_scale_batch
           notebook_task:
             notebook_path: ../notebooks/01_ingestion/02_bronze_ingestion.py
+            source: WORKSPACE
+          max_retries: 2
+          timeout_seconds: 600
+
+        - task_key: generate_scale_batch
+          depends_on:
+            - task_key: generate_synthetic_batches
+          notebook_task:
+            notebook_path: ../notebooks/01_ingestion/03_scale_synthetic_volume.py
             source: WORKSPACE
           max_retries: 2
           timeout_seconds: 600

@@ -5,7 +5,7 @@
 # MAGIC **Effort Pillar:** Data Science (15%)
 # MAGIC
 # MAGIC Two explainable intelligence components:
-# MAGIC 1. **Batch-Level Anomaly Detection**: Combines robust statistical z-score (MAD/std across batches) with unsupervised `IsolationForest` (scikit-learn) on batch health features (`invalid_rate`, `duplicate_rate`, `late_arrival_rate`, `total_volume`).
+# MAGIC 1. **Batch-Level Anomaly Detection**: Combines robust statistical z-score (MAD/std across batches) with unsupervised `IsolationForest` (scikit-learn) on batch health rates (`invalid_rate`, `duplicate_rate`, `late_arrival_rate`). Rate features keep a deliberately larger but clean scale batch from looking faulty solely because it contains more rows.
 # MAGIC 2. **Record-Level Exception Risk Scoring**: Transparent weighted risk model (0–100) prioritizing quarantine records, duplicates, and match conflicts into `CRITICAL` / `HIGH` / `MEDIUM` / `LOW` tiers for data stewards.
 # MAGIC 3. **Simple Evaluation / Validation**: Evaluates batch anomaly detection precision, recall, and F1 against the known injected fault batch (`BATCH_008` `MIXED_FAULT`).
 
@@ -80,7 +80,7 @@ display(batch_features_df)
 # COMMAND ----------
 
 # 2. Compute Statistical Z-Score + IsolationForest Anomaly Score
-feature_cols = ["invalid_rate", "duplicate_rate", "late_arrival_rate", "total_records"]
+feature_cols = ["invalid_rate", "duplicate_rate", "late_arrival_rate"]
 X = pdf[feature_cols].astype(float).fillna(0.0).values
 
 # Robust statistical max z-score (using median + MAD fallback to std so single spike stands out)

@@ -9,6 +9,9 @@ weights:
 
 candidate_blocking:
   meter_exact_match: true
+  normalized_name_exact_match: true
+  normalized_address_exact_match: true
+  avoid_full_cross_product: true
   min_name_score: 0.45
   min_address_score: 0.80
 
